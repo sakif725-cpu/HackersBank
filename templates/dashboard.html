@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Bank | Dashboard</title>
+    <style>
+        *{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body{
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f6fa;
+            color: #1e293b;
+        }
+        .navbar{
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: #102b50;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+        }
+        .logo h2{
+            color: #ffffff;
+        }
+        nav{
+            display: flex;
+            gap: 30px;
+        }
+        nav a {
+            text-decoration: none;
+            color: #cbd5e1;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+         nav a:hover,
+         nav a.active {
+            color: white;
+         }
+
+        .logout-btn {
+            text-decoration: none;
+            color: white;
+            background-color: #e74c3c;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        main {
+            width: 84%;
+            max-width: 1200px;
+            margin: auto;
+        }
+        .welcome h1{
+            font-size: 28px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        .welcome p{
+            color: #64748b;
+            font-size: 15px;
+        }
+        .user-avatar,
+        .profile-avatar {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 23px;
+            font-weight: bold;
+        }
+        .balance-card {
+            background: linear-gradient(120deg, #102b50, #2563a6);
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .balance-header{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .balance-header p{
+            color: #dbeafe;
+            font-size: 15px;
+        }
+        .balance-card span {
+            color: #86efac;
+            font-size: 12px;
+        }
+        .balance-card h1 {
+            font-size: 36px;
+            margin: 25px 0 12px;
+        }
+        .account-number{
+            color: #dbeafe;
+            font-size: 13px;
+        }
+        .balance-footer {
+            border-top: 1px solid rgba(255,255,255,0.2) ;
+            margin-top: 25px;
+            padding-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .services,
+        .transactions,
+        .profile {
+            margin-top: 45px;
+        }
+        .section-heading{
+            margin-bottom: 20px;
+        }
+        .section-heading h2{
+            font-size: 22px;
+            margin-bottom: 7px;
+        }
+        .section-heading p{
+            color: #64748b;
+            font-size: 14px;
+        }
+        .service-container {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 20px;
+        }
+        .service-card{
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px soild #e2e8f0;
+            transition: 0.3s;
+        }
+        .service-card:hover{
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        }
+        .service-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 23px;
+            
+            margin-bottom: 20px;
+        }
+        .blue{
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+        .green{
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+        .purple{
+            background-color: #f3e8ff;
+            color: #9333ea;
+        }
+        .service-card h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+        .service-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.6;
+            min-height: 42px;
+        }
+        .service-card button{
+            margin-top: 20px;
+            background: none;
+            border: none;
+            color: #2563eb;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .transaction-box {
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 25px;
+        }
+        .transaction-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 0;
+            border-bottom: 1px solid #e2e8f0;
+            transition: 0.4s;
+        }
+        .transaction-box:hover{
+            transform: translateX(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        }
+        .transaction-row:last-child{
+            border-bottom: none;
+        }
+        .transaction-info {
+            display: flex;
+            
+            align-items: center;            
+            gap: 15px;
+        }
+        .transaction-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+        .transaction-heading h2{
+            margin-bottom: 10px;
+        }
+        .transaction-heading p{
+            margin-bottom: 10px;
+        }
+        .income {
+            background-color: #dcfce7;
+            color: #16a34a; 
+        }
+        .expense{
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+        .transaction-info h4{
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .transaction-icon p {
+            color: #64748b;
+            font-size: 12px;
+        }
+        .income-amount{
+            color: #16a34a;
+            font-size: 14px;
+        }
+        .expense-amount {
+            color: #dc2626;
+            font-size: 14px;
+        }
+        .profile-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 30px;
+        }
+        .profile-details{
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 25px;
+
+        }
+        .profile-details label {
+            color: #64748b;
+            font-size: 13px;
+        }
+        .profile-details p {
+            margin-top: 8px;
+            font-size: 15px;
+            
+        }
+        .profile-details .status {
+            color: #16a34a;
+        }
+
+        footer{
+            background-color: #102b50;
+            color: #cbd5e1;
+            margin-top: 60px;
+            padding: 25px 8%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            
+
+        }
+
+        @media (max-width: 768px) {
+
+    .navbar {
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    main {
+        width: 90%;
+    }
+
+    .service-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .profile-card {
+        flex-direction: column;
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+}
+
+
+@media (max-width: 480px) {
+
+    .welcome h1 {
+        font-size: 21px;
+    }
+
+    .balance-card h1 {
+        font-size: 28px;
+    }
+
+    .service-container {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-details {
+        grid-template-columns: 1fr;
+    }
+
+    .transaction-box {
+        padding: 10px 15px;
+    }
+
+    .transaction-info {
+        gap: 8px;
+    }
+
+    .transaction-info h4 {
+        font-size: 12px;
+    }
+
+    .income-amount,
+    .expense-amount {
+        font-size: 12px;
+    }
+
+}
+
+
+    </style>
+</head>
+<body>
+    <!--Navigation Bar-->
+    <header class="navbar">
+        <div class="logo">
+            <h2>SecureBank</h2>
+        </div>
+        <nav>
+            <a href="#home" class="active">Home</a>
+            <a href="#services">Services</a>
+            <a href="#transactions">Transaction</a>
+            <a href="#profile">Profile</a>
+        </nav>
+        <a href="/" class="logout-btn" id="logoutLink">
+            Logout
+        </a>
+    </header>
+
+    <main>
+        
+        <!--Welcome Section-->
+        <section class="welcome" id="home">
+            <div>
+                <h1>Welcome Back, <span id="dashboardUsername"></span>!</h1>
+                <p>
+                    Welcome to SecureBank.
+                    Manage your finances securely and easily.
+                </p>
+                <div class="user-avatar">
+                    <span id="dashboardAvatar"></span>
+                </div>
+            </div>
+        </section>
+
+        <!--Account Balance-->
+        <section class="balance-section">
+            <div class="balance-card">
+                <div class="balance-header">
+                    <p>Total Account Balance</p>
+                    <span>● Active Account</span>
+               </div>
+               <h1 id="accountBalance">₹ 55,000.00</h1>
+               <p class="account-number">
+                    Account Number: XXXX XXXX 4521
+               </p>
+               <div class="balance-footer">
+                    <span>Savings Account</span>
+                    <span>INR ₹</span>
+               </div>
+            </div>
+        </section>
+        <!--Banking Services-->
+        <section  class="services" id="services">
+            <div class="section-heading">
+                <h2>Quick Services</h2>
+                <p>Access your banking services</p>
+            </div>
+            <div class="service-container">
+                <div class="service-card">
+                    <div class="service-icon blue">
+                        ₹
+                    </div>
+                    <h3>Check Balance</h3>
+                    <p>View your available account balance.</p>
+                    <button type="button">View Balance →</button>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon green">
+                        ↗
+                    </div>
+                    <h3>Transfer Money</h3>
+                    <p>Send money to another bank account.</p>
+                    <button type="button">Transfer Now →</button>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon purple">
+                       ↻
+                    </div>
+                    <h3>Transactions</h3>
+                    <p>Check your recent transaction history.</p>
+                    <button type="button">View History →</button>
+                </div>
+
+            </div>
+        </section>
+        <!--Recent Transactions-->
+        <section class="transactions" id="transactions">
+            <div class="transaction-heading">
+                <h2>Recent Transactions</h2>
+                <p>Your latest account activity</p>
+            </div>
+            <div class="transaction-box">
+                <div class="transaction-row">
+                    <div class="transaction-info">
+                        <div class="transaction-icon income">↓</div>
+                        <div>
+                            <h4>Salary Credited</h4>
+                            <p>12 December 2026</p>
+                        </div>
+                    </div>
+                        <span class="income-amount">+ ₹25,000</span>
+                </div>
+
+            </div>
+            <div class="transaction-box">
+                <div class="transaction-row">
+                    <div class="transaction-info">
+                        <div class="transaction-icon expense">↑</div>
+                        <div>
+                            <h4>Online Shopping</h4>
+                            <p>10 December 2026</p>
+                        </div>
+                    </div>
+                    <span class="expense-amount">- ₹2,500</span>
+                </div>
+            </div>
+            <div class="transaction-box">
+                <div class="transaction-row">
+                    <div class="transaction-info">
+                        <div class="transaction-icon expense">↑</div>
+                        <div>
+                            <h4>Electricity Bill</h4>
+                            <p>08 December 2026</p>
+                        </div>
+                    </div>
+                    <span class="expense-amount">- ₹1,200</span>
+                </div>
+            </div>
+        </section>
+
+        <!--Profile Secction-->
+        <section class="profile" id="profile">
+            <div class="section-heading">
+                <h2>My Profile</h2>
+                <p>Your personal account information</p>
+            </div>
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <span id="profileAvatar"></span>
+                </div>
+                <div class="profile-details">
+                    <div>
+                        <label for="">Full Name</label>
+                        <p id="profileFullName"></p>
+                    </div>
+                    <div>
+                        <label for="">Email Address</label>
+                        <p id="profileEmail"></p>
+                    </div>
+                    <div>
+                        <label for="">Account Type</label>
+                        <p>Savings Account</p>
+                    </div>
+                    <div>
+                        <label for="">Account Status</label>
+                        <p class="status">Active</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!--Footer-->
+    <footer>
+        <p>© 2026 SecureBank. All rights reserved.</p>
+        <p>Secure Banking | Privacy | Help & Support</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
