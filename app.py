@@ -45,12 +45,19 @@ def login():
 
     conn = sqlite3.connect("users.db")
     cursor = conn.cursor()
-
+    '''
+    Parameterized - Prevents sqli
     cursor.execute(
         "SELECT password FROM users WHERE username = ?",
         (username,)
     )
-
+    '''
+    # vulnerable
+    cursor.execute(
+            f"SELECT password FROM users WHERE username = '{username}'"
+            
+        )
+    
     user = cursor.fetchone()
     conn.close()
 
