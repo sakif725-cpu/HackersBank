@@ -180,13 +180,15 @@
             line-height: 1.6;
             min-height: 42px;
         }
-        .service-card button{
+        .service-card button,
+        .service-card a {
             margin-top: 20px;
             background: none;
             border: none;
             color: #2563eb;
             font-size: 14px;
             cursor: pointer;
+            text-decoration: none;
         }
         .transaction-box {
             background-color: white;
@@ -401,6 +403,7 @@
                     <span id="dashboardAvatar"></span>
                 </div>
             </div>
+            <p id="dashboardMessage" role="status" aria-live="polite"></p>
         </section>
 
         <!--Account Balance-->
@@ -411,8 +414,8 @@
                     <span>● Active Account</span>
                </div>
                <h1 id="accountBalance">₹ 55,000.00</h1>
-               <p class="account-number">
-                    Account Number: XXXX XXXX 4521
+               <p class="account-number" id="accountNumber">
+                    Account Number: Loading...
                </p>
                <div class="balance-footer">
                     <span>Savings Account</span>
@@ -442,7 +445,7 @@
                     </div>
                     <h3>Transfer Money</h3>
                     <p>Send money to another bank account.</p>
-                    <button type="button">Transfer Now →</button>
+                    <a href="{{ url_for('transfer_money') }}">Transfer Now →</a>
                 </div>
 
                 <div class="service-card">
@@ -462,42 +465,8 @@
                 <h2>Recent Transactions</h2>
                 <p>Your latest account activity</p>
             </div>
-            <div class="transaction-box">
-                <div class="transaction-row">
-                    <div class="transaction-info">
-                        <div class="transaction-icon income">↓</div>
-                        <div>
-                            <h4>Salary Credited</h4>
-                            <p>12 December 2026</p>
-                        </div>
-                    </div>
-                        <span class="income-amount">+ ₹25,000</span>
-                </div>
-
-            </div>
-            <div class="transaction-box">
-                <div class="transaction-row">
-                    <div class="transaction-info">
-                        <div class="transaction-icon expense">↑</div>
-                        <div>
-                            <h4>Online Shopping</h4>
-                            <p>10 December 2026</p>
-                        </div>
-                    </div>
-                    <span class="expense-amount">- ₹2,500</span>
-                </div>
-            </div>
-            <div class="transaction-box">
-                <div class="transaction-row">
-                    <div class="transaction-info">
-                        <div class="transaction-icon expense">↑</div>
-                        <div>
-                            <h4>Electricity Bill</h4>
-                            <p>08 December 2026</p>
-                        </div>
-                    </div>
-                    <span class="expense-amount">- ₹1,200</span>
-                </div>
+            <div class="transaction-box" id="transactionList">
+                <p>Loading transfers...</p>
             </div>
         </section>
 

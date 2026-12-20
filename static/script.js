@@ -1,7 +1,3 @@
-const ACCOUNT_STORAGE_KEY = "secureBank.account";
-const AUTH_SESSION_KEY = "secureBank.authenticatedUser";
-const DEFAULT_ACCOUNT_BALANCE = 55000.00;
-
 function showMessage(message) {
     const messageElement = document.getElementById("message");
     if (messageElement) {
@@ -9,26 +5,18 @@ function showMessage(message) {
     }
 }
 
-function readStoredAccount() {
-    try {
-        const storedAccount = localStorage.getItem(ACCOUNT_STORAGE_KEY);
-        return storedAccount ? JSON.parse(storedAccount) : null;
-    } catch (error) {
-        console.error("Unable to read the saved account.", error);
-        throw new Error("Unable to read saved account data. Check browser storage and try again.");
-    }
-}
+async function postJSON(url, payload) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const result = await response.json();
 
-function saveAuthenticatedUser(account) {
-    const { password, ...userProfile } = account;
-    try {
-        sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(userProfile));
-    } catch (error) {
-        console.error("Unable to save the demo sign-in session.", error);
-        showMessage("Unable to start a session. Check browser storage and try again.");
-        return false;
+    if (!response.ok) {
+        throw new Error(result.message || "The request could not be completed.");
     }
-    return true;
+    return result;
 }
 
 function togglePassword() {
@@ -46,115 +34,176 @@ function toggleRegistrationPasswords() {
 
 const loginForm = document.getElementById("loginForm");
 if (loginForm) {
-    loginForm.addEventListener("submit", function (event) {
+    loginForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+        showMessage("");
 
-        let account;
         try {
-            account = readStoredAccount();
+            await postJSON("/login", {
+                username: document.getElementById("username").value.trim(),
+                password: document.getElementById("password").value
+            });
+            window.location.assign("/dashboard");
         } catch (error) {
             showMessage(error.message);
-            return;
-        }
-
-        const username = document.getElementById("username").value.trim();
-        const password = document.getElementById("password").value;
-        if (!account || account.username !== username || account.password !== password) {
-            showMessage("Invalid username or password. Register an account first if you are new.");
-            return;
-        }
-
-        if (saveAuthenticatedUser(account)) {
-            window.location.assign("/dashboard");
         }
     });
 }
 
 const registrationForm = document.getElementById("registrationForm");
 if (registrationForm) {
-    registrationForm.addEventListener("submit", function (event) {
+    registrationForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+        showMessage("");
 
         const password = document.getElementById("password").value;
-        const confirmPassword = document.getElementById("confirmPassword").value;
-        if (password !== confirmPassword) {
+        if (password !== document.getElementById("confirmPassword").value) {
             showMessage("Passwords do not match.");
             return;
         }
 
-        let existingAccount;
         try {
-            existingAccount = readStoredAccount();
+            await postJSON("/register", {
+                fullName: document.getElementById("fullName").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                username: document.getElementById("username").value.trim(),
+                password: password
+            });
+            window.location.assign("/dashboard");
         } catch (error) {
             showMessage(error.message);
-            return;
-        }
-
-        const username = document.getElementById("username").value.trim();
-        if (existingAccount && existingAccount.username === username) {
-            showMessage("That username is already registered.");
-            return;
-        }
-
-        const account = {
-            fullName: document.getElementById("fullName").value.trim(),
-            email: document.getElementById("email").value.trim(),
-            username: username,
-            password: password,
-            accountType: "Savings Account",
-            accountStatus: "Active",
-            accountBalance: DEFAULT_ACCOUNT_BALANCE
-        };
-
-        try {
-            localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
-        } catch (error) {
-            console.error("Unable to save the demo account.", error);
-            showMessage("Unable to save the account. Check browser storage and try again.");
-            return;
-        }
-
-        if (saveAuthenticatedUser(account)) {
-            window.location.assign("/dashboard");
         }
     });
 }
 
-function initializeDashboard() {
-    let userProfile;
+async function initializeDashboard() {
+    const messageElement = document.getElementById("dashboardMessage");
     try {
-        const authenticatedUser = sessionStorage.getItem(AUTH_SESSION_KEY);
-        userProfile = authenticatedUser ? JSON.parse(authenticatedUser) : null;
+        const response = await fetch("/api/account");
+        const result = await response.json();
+        if (response.status === 401) {
+            window.location.replace("/");
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to load account information.");
+        }
+
+        const account = result.account;
+        const name = account.fullName || account.username;
+        const initial = name.trim().charAt(0).toUpperCase();
+        document.getElementById("dashboardUsername").textContent = name;
+        document.getElementById("dashboardAvatar").textContent = initial;
+        document.getElementById("profileAvatar").textContent = initial;
+        document.getElementById("profileFullName").textContent = name;
+        document.getElementById("profileEmail").textContent = account.email;
+        document.getElementById("accountBalance").textContent =
+            "₹ " + (account.balancePaise / 100).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        document.getElementById("accountNumber").textContent =
+            "Account Number: " + account.accountNumber;
+        await loadRecentTransfers();
     } catch (error) {
-        console.error("Unable to read the demo sign-in session.", error);
-        window.location.replace("/");
+        console.error("Unable to load dashboard account data.", error);
+        if (messageElement) {
+            messageElement.textContent = error.message;
+        }
+    }
+}
+
+async function loadRecentTransfers() {
+    const response = await fetch("/api/transfers");
+    const result = await response.json();
+    if (!response.ok) {
+        throw new Error(result.message || "Unable to load recent transfers.");
+    }
+
+    const container = document.getElementById("transactionList");
+    container.replaceChildren();
+    if (result.transfers.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No transfers yet.";
+        container.appendChild(emptyMessage);
         return;
     }
 
-    if (!userProfile) {
-        window.location.replace("/");
-        return;
-    }
+    result.transfers.forEach(function (transfer) {
+        const isOutgoing = transfer.direction === "sent";
+        const row = document.createElement("div");
+        row.className = "transaction-row";
 
-    const name = userProfile.fullName || userProfile.username;
-    const initial = name.trim().charAt(0).toUpperCase();
-    document.getElementById("dashboardUsername").textContent = name;
-    document.getElementById("dashboardAvatar").textContent = initial;
-    document.getElementById("profileAvatar").textContent = initial;
-    document.getElementById("profileFullName").textContent = name;
-    document.getElementById("profileEmail").textContent = userProfile.email;
-    document.getElementById("accountBalance").textContent =
-        "₹ " + Number(userProfile.accountBalance || DEFAULT_ACCOUNT_BALANCE).toLocaleString("en-IN", {
+        const info = document.createElement("div");
+        info.className = "transaction-info";
+
+        const icon = document.createElement("div");
+        icon.className = "transaction-icon " + (isOutgoing ? "expense" : "income");
+        icon.textContent = isOutgoing ? "↑" : "↓";
+
+        const details = document.createElement("div");
+        const title = document.createElement("h4");
+        title.textContent = (isOutgoing ? "Transfer to " : "Transfer from ") + transfer.counterparty;
+        const date = document.createElement("p");
+        date.textContent = new Date(transfer.createdAt.replace(" ", "T") + "Z")
+            .toLocaleString();
+        details.append(title, date);
+        info.append(icon, details);
+
+        const amount = document.createElement("span");
+        amount.className = isOutgoing ? "expense-amount" : "income-amount";
+        const formattedAmount = (transfer.amountPaise / 100).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
         });
+        amount.textContent = (isOutgoing ? "- " : "+ ") + "₹" + formattedAmount;
 
-    const logoutLink = document.getElementById("logoutLink");
-    logoutLink.addEventListener("click", function () {
-        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        row.append(info, amount);
+        container.appendChild(row);
     });
 }
 
 if (window.location.pathname === "/dashboard") {
     initializeDashboard();
+}
+
+const logoutLink = document.getElementById("logoutLink");
+if (logoutLink) {
+    logoutLink.addEventListener("click", async function (event) {
+        event.preventDefault();
+        try {
+            await postJSON("/logout", {});
+            window.location.assign("/");
+        } catch (error) {
+            console.error("Unable to log out.", error);
+            const messageElement = document.getElementById("dashboardMessage");
+            if (messageElement) {
+                messageElement.textContent = error.message;
+            }
+        }
+    });
+}
+
+const transferForm = document.getElementById("transfer-form");
+if (transferForm) {
+    transferForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        showMessage("");
+        const button = document.getElementById("transfer-btn");
+        button.disabled = true;
+
+        try {
+            const result = await postJSON("/transfer", {
+                username: document.getElementById("username").value.trim(),
+                account_no: document.getElementById("account_no").value.trim(),
+                amount: document.getElementById("amount").value
+            });
+            showMessage(result.message);
+            transferForm.reset();
+        } catch (error) {
+            showMessage(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
 }

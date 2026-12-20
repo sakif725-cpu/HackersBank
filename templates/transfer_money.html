@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f6fa;
+
+
+            color: #1e293b;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: #102b50;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #cbd5e1;
+            font-size: 14px;
+            transition: 0.3s;
+            padding: 10px;
+        }
+
+        nav a:hover,
+        nav a.active {
+            color: white;
+        }
+
+        .logout-btn {
+            text-decoration: none;
+            color: white;
+            background-color: #e74c3c;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        main {
+            width: 84%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .transfer_money {
+            background-color: white;
+            width: 350px;
+            padding: 30px;
+            margin: 30px auto ;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);
+        }
+        h3{
+            text-align: center;
+            color: #0a2b4e;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 20px;
+            border: 1px solid rebeccapurple;
+            margin-bottom: 20px;
+            
+        }
+        p{
+            text-align: center;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #15803d;
+            font-size: 15px;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        form label {
+            display: block;
+            margin: 12px 0 5px;
+            font-size: 13px;
+            font-weight: bold;
+
+
+        }
+
+        form input[type="text"],
+        form input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        form button[type="submit"] {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 25px;
+        }
+
+        #transfer-btn:hover {
+            background-color: #0056b3;
+        }
+
+
+        footer {
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <!--Navigation Bar-->
+    <header class="navbar">
+        <div class="logo">
+            <h2>SecureBank</h2>
+        </div>
+        <nav>
+            <a href="{{ url_for('dashboard') }}#home" class="active">Home</a>
+            <a href="{{ url_for('dashboard') }}#services">Services</a>
+            <a href="{{ url_for('dashboard') }}#transactions">Transaction</a>
+            <a href="{{ url_for('dashboard') }}#profile">Profile</a>
+        </nav>
+        <a href="/" class="logout-btn" id="logoutLink">
+            Logout
+        </a>
+    </header>
+    <main>
+
+        <section class="transfer-section">
+            <div class="transfer_money">
+                <h3>Transfer Money</h3>
+                
+                <form action="{{ url_for('transfer') }}" method="post" id="transfer-form">
+                    <label for="username">Username: </label>
+                    <input type="text" id="username" name="username" autocomplete="off" required>
+
+                    <label for="account_no">Account No: </label>
+                    <input type="text" id="account_no" name="account_no" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" required>
+
+                    <label for="amount">Amount: </label>
+                    <input type="number" id="amount" name="amount" min="0.01" step="0.01" required>
+
+                    <button type="submit" id="transfer-btn">Transfer</button>
+
+                </form>
+                <p id="message" role="status" aria-live="polite"></p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>

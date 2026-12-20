@@ -1,78 +1,407 @@
-
-from flask import Flask, request, jsonify, render_template
+from decimal import Decimal, InvalidOperation
+from functools import wraps
+import os
+import secrets
 import sqlite3
+
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+app.config["DATABASE"] = os.environ.get(
+    "DATABASE_PATH",
+    os.path.join(os.path.dirname(__file__), "users.db"),
+)
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Create database and users table
+INITIAL_BALANCE_PAISE = 5_500_000
+
+
+def get_db_connection():
+    conn = sqlite3.connect(app.config["DATABASE"])
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def create_account_number(conn):
+    while True:
+        account_number = str(secrets.randbelow(900_000_000) + 100_000_000)
+        exists = conn.execute(
+            "SELECT 1 FROM users WHERE account_number = ?",
+            (account_number,),
+        ).fetchone()
+        if not exists:
+            return account_number
+
+
 def init_db():
-    conn = sqlite3.connect("users.db")
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL
-        )
-    """)
-    conn.commit()
-    conn.close()
+    conn = get_db_connection()
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL,
+                full_name TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL DEFAULT '',
+                account_number TEXT,
+                balance_paise INTEGER NOT NULL DEFAULT 5500000
+            )
+        """)
+
+        columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(users)")
+        }
+        migrations = {
+            "full_name": "ALTER TABLE users ADD COLUMN full_name TEXT NOT NULL DEFAULT ''",
+            "email": "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
+            "account_number": "ALTER TABLE users ADD COLUMN account_number TEXT",
+            "balance_paise": (
+                "ALTER TABLE users ADD COLUMN balance_paise INTEGER NOT NULL "
+                "DEFAULT 5500000"
+            ),
+        }
+        for column, statement in migrations.items():
+            if column not in columns:
+                conn.execute(statement)
+
+        users_without_account_numbers = conn.execute(
+            "SELECT id FROM users WHERE account_number IS NULL OR account_number = ''"
+        ).fetchall()
+        for user in users_without_account_numbers:
+            conn.execute(
+                "UPDATE users SET account_number = ? WHERE id = ?",
+                (create_account_number(conn), user["id"]),
+            )
+
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS users_account_number_unique
+            ON users(account_number)
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS transfers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER NOT NULL REFERENCES users(id),
+                recipient_id INTEGER NOT NULL REFERENCES users(id),
+                amount_paise INTEGER NOT NULL CHECK(amount_paise > 0),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.commit()
+    finally:
+        conn.close()
 
 
-# Display login page
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if "user_id" not in session:
+            if request.path.startswith("/api/") or request.is_json:
+                return jsonify({"success": False, "message": "Please sign in first."}), 401
+            return redirect(url_for("home"))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+def read_json_body():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None
+    return data
+
+
+def parse_amount_paise(value):
+    if not isinstance(value, (str, int, float)) or len(str(value)) > 32:
+        return None
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    if (
+        not amount.is_finite()
+        or amount <= 0
+        or amount > Decimal("9999999999999.99")
+        or amount.as_tuple().exponent < -2
+    ):
+        return None
+    return int(amount * 100)
+
+
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    data = read_json_body()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid request data."}), 400
+
+    full_name = data.get("fullName", "")
+    email = data.get("email", "")
+    username = data.get("username", "")
+    password = data.get("password", "")
+    if not all(isinstance(value, str) for value in (full_name, email, username, password)):
+        return jsonify({"success": False, "message": "Registration fields must be text."}), 400
+    full_name = full_name.strip()
+    email = email.strip()
+    username = username.strip()
+    if not full_name or not email or not username or not password:
+        return jsonify({"success": False, "message": "Complete all registration fields."}), 400
+
+    conn = get_db_connection()
+    try:
+        account_number = create_account_number(conn)
+        cursor = conn.execute(
+            """
+            INSERT INTO users
+                (username, password, full_name, email, account_number, balance_paise)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                username,
+                generate_password_hash(password),
+                full_name,
+                email,
+                account_number,
+                INITIAL_BALANCE_PAISE,
+            ),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        existing_user = conn.execute(
+            "SELECT 1 FROM users WHERE username = ?",
+            (username,),
+        ).fetchone()
+        if existing_user:
+            return jsonify({
+                "success": False,
+                "message": "That username is already registered.",
+            }), 409
+        raise
+    finally:
+        conn.close()
+
+    session.clear()
+    session["user_id"] = cursor.lastrowid
+    return jsonify({"success": True, "message": "Account created successfully."}), 201
 
 
 @app.route("/dashboard")
+@login_required
 def dashboard():
     return render_template("dashboard.html")
 
 
-# Login API
+@app.route("/transfer-money")
+@login_required
+def transfer_money():
+    return render_template("transfer_money.html")
+
+
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
+    data = read_json_body()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid request data."}), 400
 
-    username = data.get("username")
-    password = data.get("password")
+    username = data.get("username", "")
+    password = data.get("password", "")
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({"success": False, "message": "Enter your username and password."}), 400
+    username = username.strip()
+    if not username:
+        return jsonify({"success": False, "message": "Enter your username and password."}), 400
 
-    conn = sqlite3.connect("users.db")
-    cursor = conn.cursor()
-    '''
-    Parameterized - Prevents sqli
-    cursor.execute(
-        "SELECT password FROM users WHERE username = ?",
-        (username,)
-    )
-    '''
-    # vulnerable
-    cursor.execute(
-            f"SELECT password FROM users WHERE username = '{username}'"
-            
-        )
-    
-    user = cursor.fetchone()
-    conn.close()
+    conn = get_db_connection()
+    try:
+        user = conn.execute(
+            "SELECT id, password FROM users WHERE username = ?",
+            (username,),
+        ).fetchone()
+    finally:
+        conn.close()
 
-    if user and check_password_hash(user[0], password):
-        return jsonify({
-            "success": True,
-            "message": "Login successful!"
-        })
+    if user and check_password_hash(user["password"], password):
+        session.clear()
+        session["user_id"] = user["id"]
+        return jsonify({"success": True, "message": "Login successful!"})
+
+    return jsonify({"success": False, "message": "Invalid username or password."}), 401
+
+
+@app.route("/api/account")
+@login_required
+def account():
+    conn = get_db_connection()
+    try:
+        user = conn.execute(
+            """
+            SELECT username, full_name, email, account_number, balance_paise
+            FROM users WHERE id = ?
+            """,
+            (session["user_id"],),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if user is None:
+        session.clear()
+        return jsonify({"success": False, "message": "Account not found."}), 404
 
     return jsonify({
-        "success": False,
-        "message": "Invalid username or password"
-    }), 401
+        "success": True,
+        "account": {
+            "username": user["username"],
+            "fullName": user["full_name"] or user["username"],
+            "email": user["email"],
+            "accountNumber": user["account_number"],
+            "balancePaise": user["balance_paise"],
+        },
+    })
+
+
+@app.route("/api/transfers")
+@login_required
+def recent_transfers():
+    conn = get_db_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT transfers.amount_paise, transfers.created_at,
+                   CASE
+                       WHEN transfers.sender_id = ? THEN recipient.username
+                       ELSE sender.username
+                   END AS counterparty,
+                   CASE
+                       WHEN transfers.sender_id = ? THEN 'sent'
+                       ELSE 'received'
+                   END AS direction
+            FROM transfers
+            JOIN users AS sender ON sender.id = transfers.sender_id
+            JOIN users AS recipient ON recipient.id = transfers.recipient_id
+            WHERE transfers.sender_id = ? OR transfers.recipient_id = ?
+            ORDER BY transfers.id DESC
+            LIMIT 10
+            """,
+            (
+                session["user_id"],
+                session["user_id"],
+                session["user_id"],
+                session["user_id"],
+            ),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return jsonify({
+        "success": True,
+        "transfers": [
+            {
+                "amountPaise": row["amount_paise"],
+                "createdAt": row["created_at"],
+                "counterparty": row["counterparty"],
+                "direction": row["direction"],
+            }
+            for row in rows
+        ],
+    })
+
+
+@app.route("/transfer", methods=["POST"])
+@login_required
+def transfer():
+    data = read_json_body()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid request data."}), 400
+
+    recipient_username = data.get("username", "")
+    account_number = data.get("account_no", "")
+    amount_paise = parse_amount_paise(data.get("amount"))
+    if not isinstance(recipient_username, str) or not isinstance(account_number, str):
+        return jsonify({
+            "success": False,
+            "message": "Enter a recipient username, account number, and valid positive amount.",
+        }), 400
+    recipient_username = recipient_username.strip()
+    account_number = account_number.strip()
+    if not recipient_username or not account_number or amount_paise is None:
+        return jsonify({
+            "success": False,
+            "message": "Enter a recipient username, account number, and valid positive amount.",
+        }), 400
+
+    conn = get_db_connection()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        sender = conn.execute(
+            "SELECT id, balance_paise FROM users WHERE id = ?",
+            (session["user_id"],),
+        ).fetchone()
+        recipient = conn.execute(
+            """
+            SELECT id FROM users
+            WHERE username = ? AND account_number = ?
+            """,
+            (recipient_username, account_number),
+        ).fetchone()
+
+        if sender is None:
+            conn.rollback()
+            session.clear()
+            return jsonify({"success": False, "message": "Sender account not found."}), 404
+        if recipient is None:
+            conn.rollback()
+            return jsonify({
+                "success": False,
+                "message": "Recipient username and account number do not match.",
+            }), 404
+        if recipient["id"] == sender["id"]:
+            conn.rollback()
+            return jsonify({"success": False, "message": "You cannot transfer to your own account."}), 400
+        if sender["balance_paise"] < amount_paise:
+            conn.rollback()
+            return jsonify({"success": False, "message": "Insufficient balance."}), 400
+
+        conn.execute(
+            "UPDATE users SET balance_paise = balance_paise - ? WHERE id = ?",
+            (amount_paise, sender["id"]),
+        )
+        conn.execute(
+            "UPDATE users SET balance_paise = balance_paise + ? WHERE id = ?",
+            (amount_paise, recipient["id"]),
+        )
+        conn.execute(
+            "INSERT INTO transfers (sender_id, recipient_id, amount_paise) VALUES (?, ?, ?)",
+            (sender["id"], recipient["id"], amount_paise),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    return jsonify({"success": True, "message": "Demo transfer completed successfully."})
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return jsonify({"success": True})
+
+
+init_db()
 
 
 if __name__ == "__main__":
-    init_db()
     app.run(debug=True)
