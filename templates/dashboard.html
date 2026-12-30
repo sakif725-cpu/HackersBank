@@ -352,6 +352,9 @@
         .profile-details .status {
             color: #16a34a;
         }
+        .profile-details .status.suspended {
+            color: #dc2626;
+        }
 
         footer{
             background-color: #102b50;
@@ -451,6 +454,9 @@
             <a href="#services">Services</a>
             <a href="#transactions">Transaction</a>
             <a href="#profile">Profile</a>
+            {% if is_admin %}
+            <a href="{{ url_for('admin_panel') }}">Admin panel</a>
+            {% endif %}
         </nav>
         <a href="/" class="logout-btn" id="logoutLink">
             Logout
@@ -566,7 +572,7 @@
                         </div>
                         <div>
                             <label>Account Status</label>
-                            <p class="status">Active</p>
+                            <p class="status" id="accountStatus">Active</p>
                         </div>
                     </div>
                     <div class="profile-actions">

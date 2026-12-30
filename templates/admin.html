@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | SecureBank Demo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f6fa;
+            color: #1e293b;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 8%;
+            background: #102b50;
+            color: white;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        header nav {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        header a,
+        header button {
+            border: 0;
+            background: none;
+            color: white;
+            font: inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1400px;
+            margin: 32px auto;
+        }
+
+        .page-heading {
+            margin-bottom: 24px;
+        }
+
+        .page-heading p,
+        .section-heading p {
+            color: #64748b;
+        }
+
+        .demo-warning {
+            padding: 14px 16px;
+            border: 1px solid #facc15;
+            border-radius: 8px;
+            background: #fefce8;
+            color: #854d0e;
+        }
+
+        section {
+            margin-top: 32px;
+        }
+
+        .section-heading {
+            margin-bottom: 14px;
+        }
+
+        .section-heading h2 {
+            margin-bottom: 6px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        th,
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .balance-input {
+            width: 120px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        .action-button {
+            margin: 2px;
+            padding: 8px 10px;
+            border: 0;
+            border-radius: 5px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .action-button:hover {
+            background: #1d4ed8;
+        }
+
+        .action-button.secondary {
+            background: #64748b;
+        }
+
+        .action-button.danger {
+            background: #dc2626;
+        }
+
+        .action-button:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+
+        .status-active {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .status-suspended {
+            color: #b91c1c;
+            font-weight: bold;
+        }
+
+        .message {
+            min-height: 20px;
+            color: #15803d;
+        }
+
+        .message.error {
+            color: #b91c1c;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 16px 5%;
+            }
+
+            main {
+                width: 94%;
+                margin-top: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SecureBank Demo Admin</h1>
+        <nav>
+            <a href="{{ url_for('dashboard') }}">Customer dashboard</a>
+            <button type="button" id="adminLogout">Log out</button>
+        </nav>
+    </header>
+
+    <main>
+        <div class="page-heading">
+            <h2>Administration</h2>
+            <p>Manage demo accounts and review simulated transfers.</p>
+        </div>
+        <p class="demo-warning">
+            Lab demo only. Balance edits and reversals change simulated SQLite data, not real bank funds.
+            Deleting a user permanently removes their linked transfer history.
+        </p>
+        <p class="message" id="adminMessage" role="status" aria-live="polite"></p>
+
+        <section>
+            <div class="section-heading">
+                <h2>User accounts</h2>
+                <p>Suspend access, set a simulated balance, or permanently delete a user account.</p>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Name / email</th>
+                            <th>Account number</th>
+                            <th>Balance (INR)</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminUsersBody">
+                        <tr><td colspan="6">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-heading">
+                <h2>Transfer ledger</h2>
+                <p>Reversals create a linked compensating entry and can only be applied once.</p>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Amount (INR)</th>
+                            <th>Ledger action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTransfersBody">
+                        <tr><td colspan="5">Loading transfers...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+</html>

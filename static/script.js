@@ -99,6 +99,9 @@ async function initializeDashboard() {
         document.getElementById("profileEmail").textContent = account.email;
         document.getElementById("profileFullNameInput").value = account.fullName || "";
         document.getElementById("profileEmailInput").value = account.email || "";
+        const accountStatus = document.getElementById("accountStatus");
+        accountStatus.textContent = account.accountStatus === "active" ? "Active" : "Suspended";
+        accountStatus.classList.toggle("suspended", account.accountStatus !== "active");
         document.getElementById("accountBalance").textContent =
             "₹ " + (account.balancePaise / 100).toLocaleString("en-IN", {
                 minimumFractionDigits: 2,
