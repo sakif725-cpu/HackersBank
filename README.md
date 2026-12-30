@@ -12,6 +12,7 @@ Create an admin account from the project directory with `flask --app app create-
 
 - Register and sign in through Flask endpoints; the server hashes passwords and keeps the signed-in user in a session cookie.
 - Admins can open the separate admin panel to review transfers, reverse them with compensating ledger entries, set demo account balances, suspend/reactivate accounts, and permanently delete regular users.
+- Admin sign-in opens the admin panel directly; admin sessions are redirected away from customer dashboard and transfer pages.
 - New accounts start with a simulated INR 55,000.00 balance and receive a generated 9-digit account number.
 - Signed-in users can edit their full name and email from the dashboard profile section.
 - Transfers validate the recipient username and account number, check the sender's balance, and update both balances and the transfer ledger atomically in SQLite.

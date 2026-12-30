@@ -335,7 +335,9 @@ def dashboard():
         ).fetchone()
     finally:
         conn.close()
-    return render_template("dashboard.html", is_admin=user["role"] == "admin")
+    if user["role"] == "admin":
+        return redirect(url_for("admin_panel"))
+    return render_template("dashboard.html")
 
 
 @app.route("/admin")
@@ -348,6 +350,16 @@ def admin_panel():
 @app.route("/transfer-money")
 @login_required
 def transfer_money():
+    conn = get_db_connection()
+    try:
+        user = conn.execute(
+            "SELECT role FROM users WHERE id = ?",
+            (session["user_id"],),
+        ).fetchone()
+    finally:
+        conn.close()
+    if user["role"] == "admin":
+        return redirect(url_for("admin_panel"))
     return render_template("transfer_money.html")
 
 
@@ -368,7 +380,7 @@ def login():
     conn = get_db_connection()
     try:
         user = conn.execute(
-            "SELECT id, password, account_status FROM users WHERE username = ?",
+            "SELECT id, password, account_status, role FROM users WHERE username = ?",
             (username,),
         ).fetchone()
     finally:
@@ -382,7 +394,11 @@ def login():
             }), 403
         session.clear()
         session["user_id"] = user["id"]
-        return jsonify({"success": True, "message": "Login successful!"})
+        return jsonify({
+            "success": True,
+            "message": "Login successful!",
+            "isAdmin": user["role"] == "admin",
+        })
 
     return jsonify({"success": False, "message": "Invalid username or password."}), 401
 

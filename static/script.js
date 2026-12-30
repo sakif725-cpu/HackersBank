@@ -39,11 +39,11 @@ if (loginForm) {
         showMessage("");
 
         try {
-            await postJSON("/login", {
+            const result = await postJSON("/login", {
                 username: document.getElementById("username").value.trim(),
                 password: document.getElementById("password").value
             });
-            window.location.assign("/dashboard");
+            window.location.assign(result.isAdmin ? "/admin" : "/dashboard");
         } catch (error) {
             showMessage(error.message);
         }

@@ -454,9 +454,6 @@
             <a href="#services">Services</a>
             <a href="#transactions">Transaction</a>
             <a href="#profile">Profile</a>
-            {% if is_admin %}
-            <a href="{{ url_for('admin_panel') }}">Admin panel</a>
-            {% endif %}
         </nav>
         <a href="/" class="logout-btn" id="logoutLink">
             Logout
@@ -575,8 +572,8 @@
                             <p class="status" id="accountStatus">Active</p>
                         </div>
                     </div>
-                    <div class="profile-actions">
-                        <button type="button" id="profileEditButton">Edit profile</button>
+                    <button type="button" id="profileEditButton">Edit profile</button>
+                        <div class="profile-actions">
                         <button type="submit" id="profileSaveButton">Save changes</button>
                         <button type="button" class="profile-secondary" id="profileCancelButton">Cancel</button>
                     </div>
