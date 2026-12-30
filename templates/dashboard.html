@@ -85,6 +85,7 @@
             padding: 30px;
             border-radius: 14px;
             box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-top: 10px;
         }
         .balance-header{
             display: flex;
@@ -199,16 +200,19 @@
         .transaction-row {
             display: flex;
             justify-content: space-between;
-            padding: 20px 0;
-            border-bottom: 1px solid #e2e8f0;
-            transition: 0.4s;
+            align-items: center;
+            gap: 16px;
+            margin: 8px 0;
+            padding: 18px 16px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
         }
         .transaction-row:hover {
-            transform: translateX(-2px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
-        }
-        .transaction-row:last-child{
-            border-bottom: none;
+            transform: translateY(-3px);
+            background-color: #ffffff;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
         }
         .transaction-info {
             display: flex;
@@ -265,21 +269,85 @@
             border-radius: 12px;
             padding: 30px;
         }
-        .profile-details{
+        .profile-form {
             flex: 1;
+            min-width: 0;
+        }
+        .profile-details{
             display: grid;
             grid-template-columns: repeat(2,1fr);
             gap: 25px;
-
         }
         .profile-details label {
             color: #64748b;
             font-size: 13px;
         }
-        .profile-details p {
+        .profile-details p,
+        .profile-details input {
             margin-top: 8px;
             font-size: 15px;
-            
+        }
+        .profile-details input {
+            display: none;
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            color: #1e293b;
+            font: inherit;
+        }
+        .profile-card.editing .profile-value {
+            display: none;
+        }
+        .profile-card.editing .profile-details input {
+            display: block;
+        }
+        .profile-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 24px;
+        }
+        .profile-actions button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 6px;
+            background-color: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+        .profile-actions button:hover {
+            background-color: #1d4ed8;
+        }
+        .profile-actions #profileSaveButton,
+        .profile-actions #profileCancelButton {
+            display: none;
+        }
+        .profile-card.editing .profile-actions #profileSaveButton,
+        .profile-card.editing .profile-actions #profileCancelButton {
+            display: inline-block;
+        }
+        .profile-card.editing #profileEditButton {
+            display: none;
+        }
+        .profile-actions .profile-secondary {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+        .profile-actions .profile-secondary:hover {
+            background-color: #cbd5e1;
+        }
+        .profile-message {
+            min-height: 20px;
+            margin-top: 12px;
+            color: #15803d;
+            font-size: 14px;
+        }
+        .profile-message.error {
+            color: #dc2626;
+        }
+        .profile-message:empty {
+            display: none;
         }
         .profile-details .status {
             color: #16a34a;
@@ -474,30 +542,40 @@
         <section class="profile" id="profile">
             <div class="section-heading">
                 <h2>My Profile</h2>
-                <p>Your personal account information</p>
+                <p>View and update your personal account information</p>
             </div>
-            <div class="profile-card">
+            <div class="profile-card" id="profileCard">
                 <div class="profile-avatar">
                     <span id="profileAvatar"></span>
                 </div>
-                <div class="profile-details">
-                    <div>
-                        <label for="">Full Name</label>
-                        <p id="profileFullName"></p>
+                <form class="profile-form" id="profileForm">
+                    <div class="profile-details">
+                        <div>
+                            <label for="profileFullNameInput">Full Name</label>
+                            <p class="profile-value" id="profileFullName"></p>
+                            <input type="text" id="profileFullNameInput" maxlength="100" autocomplete="name" disabled required>
+                        </div>
+                        <div>
+                            <label for="profileEmailInput">Email Address</label>
+                            <p class="profile-value" id="profileEmail"></p>
+                            <input type="email" id="profileEmailInput" maxlength="254" autocomplete="email" disabled required>
+                        </div>
+                        <div>
+                            <label>Account Type</label>
+                            <p>Savings Account</p>
+                        </div>
+                        <div>
+                            <label>Account Status</label>
+                            <p class="status">Active</p>
+                        </div>
                     </div>
-                    <div>
-                        <label for="">Email Address</label>
-                        <p id="profileEmail"></p>
+                    <div class="profile-actions">
+                        <button type="button" id="profileEditButton">Edit profile</button>
+                        <button type="submit" id="profileSaveButton">Save changes</button>
+                        <button type="button" class="profile-secondary" id="profileCancelButton">Cancel</button>
                     </div>
-                    <div>
-                        <label for="">Account Type</label>
-                        <p>Savings Account</p>
-                    </div>
-                    <div>
-                        <label for="">Account Status</label>
-                        <p class="status">Active</p>
-                    </div>
-                </div>
+                    <p class="profile-message" id="profileMessage" role="status" aria-live="polite"></p>
+                </form>
             </div>
         </section>
     </main>

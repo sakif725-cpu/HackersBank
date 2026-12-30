@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 import os
+import re
 import secrets
 import sqlite3
 
@@ -267,6 +268,49 @@ def account():
             "accountNumber": user["account_number"],
             "balancePaise": user["balance_paise"],
         },
+    })
+
+
+@app.route("/api/profile", methods=["PUT"])
+@login_required
+def update_profile():
+    data = read_json_body()
+    if data is None:
+        return jsonify({"success": False, "message": "Invalid request data."}), 400
+
+    full_name = data.get("fullName")
+    email = data.get("email")
+    if not isinstance(full_name, str) or not isinstance(email, str):
+        return jsonify({"success": False, "message": "Enter a valid name and email address."}), 400
+
+    full_name = full_name.strip()
+    email = email.strip()
+    if not full_name or len(full_name) > 100:
+        return jsonify({
+            "success": False,
+            "message": "Name must be between 1 and 100 characters.",
+        }), 400
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({"success": False, "message": "Enter a valid email address."}), 400
+
+    conn = get_db_connection()
+    try:
+        cursor = conn.execute(
+            "UPDATE users SET full_name = ?, email = ? WHERE id = ?",
+            (full_name, email, session["user_id"]),
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            session.clear()
+            return jsonify({"success": False, "message": "Account not found."}), 404
+        conn.commit()
+    finally:
+        conn.close()
+
+    return jsonify({
+        "success": True,
+        "message": "Profile updated successfully.",
+        "profile": {"fullName": full_name, "email": email},
     })
 
 

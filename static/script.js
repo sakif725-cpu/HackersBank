@@ -5,9 +5,9 @@ function showMessage(message) {
     }
 }
 
-async function postJSON(url, payload) {
+async function postJSON(url, payload, method = "POST") {
     const response = await fetch(url, {
-        method: "POST",
+        method: method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
     });
@@ -97,6 +97,8 @@ async function initializeDashboard() {
         document.getElementById("profileAvatar").textContent = initial;
         document.getElementById("profileFullName").textContent = name;
         document.getElementById("profileEmail").textContent = account.email;
+        document.getElementById("profileFullNameInput").value = account.fullName || "";
+        document.getElementById("profileEmailInput").value = account.email || "";
         document.getElementById("accountBalance").textContent =
             "₹ " + (account.balancePaise / 100).toLocaleString("en-IN", {
                 minimumFractionDigits: 2,
@@ -111,6 +113,73 @@ async function initializeDashboard() {
             messageElement.textContent = error.message;
         }
     }
+}
+
+function setProfileEditing(editing) {
+    const profileCard = document.getElementById("profileCard");
+    profileCard.classList.toggle("editing", editing);
+    document.getElementById("profileFullNameInput").disabled = !editing;
+    document.getElementById("profileEmailInput").disabled = !editing;
+}
+
+const profileEditButton = document.getElementById("profileEditButton");
+if (profileEditButton) {
+    profileEditButton.addEventListener("click", function () {
+        const message = document.getElementById("profileMessage");
+        message.textContent = "";
+        message.classList.remove("error");
+        document.getElementById("profileFullNameInput").value =
+            document.getElementById("profileFullName").textContent;
+        document.getElementById("profileEmailInput").value =
+            document.getElementById("profileEmail").textContent;
+        setProfileEditing(true);
+        document.getElementById("profileFullNameInput").focus();
+    });
+}
+
+const profileCancelButton = document.getElementById("profileCancelButton");
+if (profileCancelButton) {
+    profileCancelButton.addEventListener("click", function () {
+        const message = document.getElementById("profileMessage");
+        message.textContent = "";
+        message.classList.remove("error");
+        setProfileEditing(false);
+    });
+}
+
+const profileForm = document.getElementById("profileForm");
+if (profileForm) {
+    profileForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const message = document.getElementById("profileMessage");
+        const saveButton = document.getElementById("profileSaveButton");
+        message.textContent = "";
+        message.classList.remove("error");
+        saveButton.disabled = true;
+
+        try {
+            const result = await postJSON("/api/profile", {
+                fullName: document.getElementById("profileFullNameInput").value,
+                email: document.getElementById("profileEmailInput").value
+            }, "PUT");
+            document.getElementById("profileFullName").textContent = result.profile.fullName;
+            document.getElementById("profileEmail").textContent = result.profile.email;
+            document.getElementById("profileFullNameInput").value = result.profile.fullName;
+            document.getElementById("profileEmailInput").value = result.profile.email;
+            document.getElementById("dashboardUsername").textContent = result.profile.fullName;
+            document.getElementById("dashboardAvatar").textContent =
+                result.profile.fullName.trim().charAt(0).toUpperCase();
+            document.getElementById("profileAvatar").textContent =
+                result.profile.fullName.trim().charAt(0).toUpperCase();
+            message.textContent = result.message;
+            setProfileEditing(false);
+        } catch (error) {
+            message.textContent = error.message;
+            message.classList.add("error");
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
 }
 
 async function loadRecentTransfers() {
